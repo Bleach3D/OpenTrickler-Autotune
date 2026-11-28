@@ -11,6 +11,27 @@ compares the version strings literally.
 
 ## [Unreleased]
 
+### Changed
+
+- **Redesigned web interface for phone and desktop.** A dark, high-contrast
+  look that reads well in the workshop, with large touch targets.
+  - *Charge screen:* a large weight readout with the target and the amount
+    still to go, a colour-coded state (Charging, Settling, Done · remove cup),
+    −/+ buttons and recently used targets for the charge weight, and a single
+    large Start/Stop button that stays within thumb reach on phones.
+  - *Navigation:* a bottom tab bar on phones (Charge · History · Tuning ·
+    Settings) and a fixed side rail on desktop. Throw history and the charge
+    timeline have their own History tab on phones; desktop shows them next
+    to the charge controls, with Last error, Std dev, Avg time and
+    In tolerance at the top.
+  - *Tools:* Zero scale, servo gate and Purge are grouped in a Tools sheet
+    on phones and as buttons in the header on desktop. Purge has its own
+    Stop motor and Exit purge buttons.
+  - *Settings:* grouped into Charging / Hardware / System with a search
+    field. On phones a list opens each page with a back arrow; on desktop
+    the list stays beside the page. The Apply button stays visible on long
+    pages and lights up once something was changed.
+
 ### Fixed
 
 - **AI Tuning and the Adaptive controller ignored the profile's max flow

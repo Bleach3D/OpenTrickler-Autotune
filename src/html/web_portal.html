@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html data-theme="otdark">
 
 <head>
     <meta charset="UTF-8">
@@ -7,8 +7,11 @@
 
     <link href="https://cdn.jsdelivr.net/npm/daisyui@4.7.3/dist/full.min.css" rel="stylesheet" type="text/css" />
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0E1014">
     <link rel="icon" href="/favicon.ico">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.json">
@@ -16,6 +19,48 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
 
     <style>
+        /* ---------------------------------------------------------------
+           Theme: dark, high-contrast "workshop" look. daisyUI reads these
+           OKLCH channels, so every existing btn/input/select/table on the
+           settings pages picks the new colours up without markup changes.
+           --------------------------------------------------------------- */
+        [data-theme="otdark"] {
+            color-scheme: dark;
+            --b1: 17.27% 0.0089 264.31;   /* page, inputs     #0E1014 */
+            --b2: 21.35% 0.0146 266.89;   /* cards            #161920 */
+            --b3: 30.50% 0.0211 265.89;   /* borders          #2A2F3A */
+            --bc: 93.67% 0.0058 264.53;   /* text             #E8EAEE */
+            --p:  65.78% 0.1822 260.74;   /* primary blue     #4C8DFF */
+            --pc: 18.71% 0.0520 261.85;
+            --s:  78.09% 0.1346 302.19;   /* motor line       #C8A2FF */
+            --sc: 20% 0.05 302;
+            --a:  78.09% 0.1346 302.19;
+            --ac: 20% 0.05 302;
+            --n:  25.19% 0.0181 266.25;   /* neutral buttons  #1E222B */
+            --nc: 93.67% 0.0058 264.53;
+            --in: 77.52% 0.1142 261.54;
+            --inc: 18% 0.05 262;
+            --su: 75.08% 0.1325 174.15;   /* in tolerance     #2FC9A8 */
+            --suc: 18% 0.04 174;
+            --wa: 82.45% 0.1486 73.35;    /* under / caution  #FFB547 */
+            --wac: 20% 0.05 73;
+            --er: 75.00% 0.1668 50.54;    /* over / stop      #FF8A3D */
+            --erc: 18% 0.05 50;
+            --rounded-box: 1.25rem;
+            --rounded-btn: 0.75rem;
+            --rounded-badge: 1.9rem;
+            --animation-btn: 0.15s;
+            --btn-focus-scale: 0.98;
+            --border-btn: 1px;
+            --tab-radius: 0.5rem;
+        }
+
+        html, body {
+            background: oklch(var(--b1));
+            color: oklch(var(--bc));
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
         /* Settings help text and unit labels */
         .ot-help {
             display: block;
@@ -41,64 +86,245 @@
         }
 
         .ct-num { font-variant-numeric: tabular-nums; }
-        .ct-axis text { font-size: 9px; fill: oklch(var(--bc) / 0.55); font-variant-numeric: tabular-nums; }
+        .ct-axis text { font-size: 9px; fill: oklch(var(--bc) / 0.62); font-variant-numeric: tabular-nums; }
         .ct-grid line { stroke: oklch(var(--bc) / 0.08); }
 
-        /* Exclude the pixels taken by the bottom nav bar */
-        .exclude-bottom-nav {
-            padding-bottom: 64px;
+        /* ---------------------------------------------------------------
+           Building blocks
+           --------------------------------------------------------------- */
+        .ot-num {
+            font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .ot-card {
+            background: oklch(var(--b2));
+            border: 1px solid oklch(var(--b3));
+            border-radius: 1.25rem;
+        }
+        .ot-tile {
+            background: oklch(var(--b2));
+            border: 1px solid oklch(var(--b3));
+            border-radius: 1rem;
+            padding: 0.75rem 0.9rem;
+        }
+        .ot-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: oklch(var(--bc) / 0.65);
+        }
+        .ot-muted { color: oklch(var(--bc) / 0.65); }
+        .ot-dot { display: inline-block; width: 8px; height: 8px; border-radius: 9999px; flex-shrink: 0; }
+
+        /* Charge state pill */
+        .ot-pill {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            border-radius: 9999px; padding: 0.35rem 0.8rem;
+            font-size: 0.82rem; font-weight: 600;
+            background: oklch(var(--bc) / 0.08); color: oklch(var(--bc) / 0.75);
+        }
+        .ot-pill .ot-dot { background: currentColor; }
+        .ot-pill[data-tone="active"]  { background: oklch(var(--p) / 0.16);  color: oklch(var(--in)); }
+        .ot-pill[data-tone="settle"]  { background: oklch(var(--s) / 0.16);  color: oklch(var(--s)); }
+        .ot-pill[data-tone="done"]    { background: oklch(var(--su) / 0.16); color: oklch(var(--su)); }
+        .ot-pill[data-tone="active"] .ot-dot,
+        .ot-pill[data-tone="settle"] .ot-dot { animation: ot-pulse 1.2s ease-in-out infinite; }
+        @keyframes ot-pulse { 50% { opacity: 0.35; } }
+
+        /* Big weight read-out */
+        .ot-weight {
+            font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-variant-numeric: tabular-nums;
+            font-weight: 700; line-height: 1; letter-spacing: -0.02em;
+            font-size: clamp(3.25rem, 17vw, 4.5rem);
+        }
+        @media (min-width: 1024px) { .ot-weight { font-size: 5.25rem; } }
+
+        /* Charge state steps: same ids/classes the JS toggles (step-primary),
+           drawn as a four-segment bar instead of daisyUI's circles. */
+        .ot-steps {
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.375rem; list-style: none; margin: 0; padding: 0;
+        }
+        .ot-steps li { text-align: center; font-size: 0.72rem; color: oklch(var(--bc) / 0.6); }
+        .ot-steps li::before {
+            content: ""; display: block; height: 4px; border-radius: 2px;
+            background: oklch(var(--b3)); margin-bottom: 0.4rem;
+        }
+        .ot-steps li.step-primary { color: oklch(var(--bc)); }
+        .ot-steps li.step-primary::before { background: oklch(var(--p)); }
+
+        /* One big Start/Stop button: the JS enables one and disables the
+           other, so the disabled one is simply hidden. */
+        #confirmButton:disabled,
+        #stopButton:disabled { display: none; }
+
+        .ot-bigbtn { min-height: 3.75rem; height: auto; font-size: 1.1rem; border-radius: 1rem; }
+        .ot-stepbtn { width: 3.5rem; min-height: 3.5rem; height: auto; font-size: 1.5rem; border-radius: 0.9rem; }
+        .ot-target {
+            min-height: 3.5rem; height: auto; text-align: center;
+            font-size: 1.5rem; font-weight: 700; border-radius: 0.9rem;
+        }
+        .ot-chip {
+            min-height: 2.25rem; height: 2.25rem; padding: 0 0.8rem;
+            border-radius: 9999px; font-size: 0.85rem;
+        }
+
+        /* ---------------------------------------------------------------
+           App shell: bottom tab bar on phones, side rail on desktop
+           --------------------------------------------------------------- */
+        .ot-main { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+        .ot-bottomnav {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+            display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+            background: oklch(18.5% 0.011 265 / 0.96);
+            border-top: 1px solid oklch(var(--b3));
+            padding: 0.35rem 0 calc(0.35rem + env(safe-area-inset-bottom, 0px));
+            backdrop-filter: blur(8px);
+        }
+        .ot-navbtn {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 0.2rem; min-height: 3.25rem; font-size: 0.72rem;
+            color: oklch(var(--bc) / 0.65); background: transparent; border: 0; cursor: pointer;
+        }
+        .ot-navbtn svg { width: 1.4rem; height: 1.4rem; }
+        .ot-navbtn.ot-nav-active { color: oklch(var(--in)); font-weight: 600; }
+
+        .ot-siderail {
+            position: fixed; top: 0; bottom: 0; left: 0; width: 232px; z-index: 30;
+            flex-direction: column; gap: 0.25rem; padding: 1.25rem 0.9rem;
+            background: oklch(18.5% 0.011 265);
+            border-right: 1px solid oklch(var(--b3));
+        }
+        .ot-railbtn {
+            display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem;
+            padding: 0 0.75rem; border-radius: 0.65rem; font-size: 0.9rem; text-align: left;
+            color: oklch(var(--bc) / 0.75); background: transparent; border: 0; cursor: pointer; width: 100%;
+        }
+        .ot-railbtn svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+        .ot-railbtn:hover { background: oklch(var(--bc) / 0.05); color: oklch(var(--bc)); }
+        .ot-railbtn.ot-nav-active { background: oklch(var(--p) / 0.15); color: oklch(var(--in)); font-weight: 600; }
+
+        /* Own breakpoints (not only Tailwind's lg:) so the shell stays
+           correct even if the Tailwind CDN script loads late or not at all. */
+        .ot-siderail { display: none; }
+        @media (min-width: 1024px) {
+            .ot-main { padding-left: 232px; padding-bottom: 0; }
+            .ot-siderail { display: flex; }
+            .ot-bottomnav { display: none; }
+        }
+
+        /* Phone: the Charge and History tabs show different parts of the
+           same page. Desktop shows everything side by side. */
+        @media (max-width: 1023.98px) {
+            #sectionTrickler.ot-view-charge .ot-history-only { display: none !important; }
+            #sectionTrickler.ot-view-history .ot-charge-only { display: none !important; }
+            .ot-action-bar {
+                position: sticky; z-index: 20;
+                bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+                margin-left: -1rem; margin-right: -1rem;
+                padding: 0.6rem 1rem;
+                background: oklch(var(--b1));
+                border-top: 1px solid oklch(var(--b3));
+            }
         }
 
         /* Keep content clear of the iOS status bar / notch when the page is
            launched from the Home Screen (inset is 0 in a normal browser). */
         #sectionTrickler,
-        .navbar {
+        #sectionSettings {
             padding-top: env(safe-area-inset-top, 0px);
         }
-        .drawer-side > ul.menu {
-            padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+
+        /* ---------------------------------------------------------------
+           Settings: grouped list on phones (tap -> page, back arrow),
+           list + page side by side on desktop.
+           --------------------------------------------------------------- */
+        .ot-settings { display: flex; align-items: flex-start; }
+        .ot-settings-menu { width: 100%; padding: 1rem; }
+        .ot-settings-content { flex: 1; min-width: 0; }
+        @media (max-width: 1023.98px) {
+            #sectionSettings.ot-settings-menu-open .ot-settings-content { display: none; }
+            #sectionSettings:not(.ot-settings-menu-open) .ot-settings-menu { display: none; }
+        }
+        @media (min-width: 1024px) {
+            .ot-settings-menu {
+                width: 260px; flex-shrink: 0; position: sticky; top: 0;
+                max-height: 100vh; overflow-y: auto; padding: 1.5rem 0.9rem;
+                border-right: 1px solid oklch(var(--b3)); min-height: 100vh;
+            }
+        }
+        .ot-menu-group {
+            background: oklch(var(--b2)); border: 1px solid oklch(var(--b3));
+            border-radius: 0.9rem; overflow: hidden; margin: 0 0 1rem; padding: 0; list-style: none;
+        }
+        .ot-menu-group a {
+            display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem;
+            padding: 0 0.9rem; font-size: 0.95rem; cursor: pointer;
+            border-top: 1px solid oklch(var(--b3) / 0.6);
+        }
+        .ot-menu-group li:first-child a { border-top: 0; }
+        .ot-menu-group a::after {
+            content: ""; margin-left: auto; width: 0.5rem; height: 0.5rem;
+            border-right: 2px solid oklch(var(--bc) / 0.4); border-top: 2px solid oklch(var(--bc) / 0.4);
+            transform: rotate(45deg);
+        }
+        .ot-menu-group a:hover { background: oklch(var(--bc) / 0.04); }
+        .ot-menu-group a.ot-menu-active { background: oklch(var(--p) / 0.14); color: oklch(var(--in)); font-weight: 600; }
+        @media (min-width: 1024px) {
+            .ot-menu-group { background: transparent; border: 0; margin-bottom: 0.75rem; }
+            .ot-menu-group a { min-height: 2.4rem; border: 0; border-radius: 0.5rem; font-size: 0.9rem; }
+            .ot-menu-group a::after { display: none; }
+        }
+        .ot-menu-title { margin: 0 0.25rem 0.4rem; }
+
+        /* Apply buttons follow you down long settings pages and light up
+           once something on the page was changed. */
+        .settings-apply-btn {
+            position: sticky; z-index: 15;
+            bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
+        }
+        @media (min-width: 1024px) { .settings-apply-btn { bottom: 1.25rem; } }
+        form.ot-dirty .settings-apply-btn {
+            background: oklch(var(--p)); border-color: oklch(var(--p)); color: oklch(var(--pc));
         }
 
-        /* Desktop: settings menu stays open beside the page (daisyUI's CDN
-           build has no lg:drawer-open, so this mirrors .drawer-open). */
-        @media (min-width: 1024px) {
-            .ot-drawer-lg > .drawer-toggle { display: none; }
-            .ot-drawer-lg > .drawer-toggle ~ .drawer-side {
-                pointer-events: auto;
-                visibility: visible;
-                position: sticky;
-                display: block;
-                width: auto;
-                overflow-y: auto;
-                overscroll-behavior: auto;
-            }
-            .ot-drawer-lg > .drawer-toggle ~ .drawer-side > :not(.drawer-overlay) { transform: translateX(0); }
-            .ot-drawer-lg > .drawer-toggle ~ .drawer-side > .drawer-overlay { display: none; }
-        }
+        /* Settings page cards */
+        #sectionSettings .settings-page { padding-bottom: 1.5rem; }
+        #sectionSettings .select, #sectionSettings .input { min-height: 2.9rem; }
     </style>
 </head>
 
 <body>
 
-<div class="container mx-auto">
+<main class="ot-main">
     <!-- The Trickle Control Page -->
-    <section id="sectionTrickler">
-        <div class="flex flex-col exclude-bottom-nav lg:grid lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] lg:gap-x-6 lg:items-start">
-            <!-- App header -->
-            <div class="lg:col-span-2 flex items-center gap-3 px-4 pt-3 pb-2 border-b border-base-300">
-                <svg class="w-10 h-10 shrink-0" viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="1.5" y="1.5" width="37" height="37" rx="8" stroke="currentColor" stroke-width="2.5"/>
-                    <path d="M8 14H32" stroke="currentColor" stroke-width="1.5" stroke-dasharray="1.5 3" opacity="0.6"/>
-                    <path d="M8.0 30.0 L8.6 28.8 L9.2 25.9 L9.8 22.1 L10.4 18.1 L11.0 14.5 L11.6 11.7 L12.2 9.9 L12.8 9.1 L13.4 9.2 L14.0 9.9 L14.6 11.0 L15.2 12.3 L15.8 13.5 L16.4 14.4 L17.0 15.1 L17.6 15.5 L18.2 15.5 L18.8 15.4 L19.4 15.1 L20.0 14.7 L20.6 14.3 L21.2 14.0 L21.8 13.7 L22.4 13.6 L23.0 13.5 L23.6 13.6 L24.2 13.6 L24.8 13.7 L25.4 13.9 L26.0 14.0 L26.6 14.1 L27.2 14.1 L27.8 14.1 L28.4 14.1 L29.0 14.1 L29.6 14.1 L30.2 14.1 L30.8 14.0 L31.4 14.0 L32.0 14.0" stroke="oklch(var(--p))" stroke-width="2.5"/>
-                </svg>
-                <div class="flex flex-col leading-tight">
-                    <span class="text-lg font-bold">OpenTrickler</span>
-                    <span class="badge badge-primary badge-sm font-semibold tracking-widest">AUTOTUNE</span>
+    <section id="sectionTrickler" class="ot-view-charge">
+        <div class="max-w-[1180px] mx-auto px-4 lg:px-7 pb-6">
+
+            <!-- Page header -->
+            <header class="flex items-center justify-between gap-3 pt-4 pb-3 lg:pt-6 lg:pb-5">
+                <div class="flex items-center gap-2.5 lg:hidden">
+                    <svg class="w-7 h-7 shrink-0" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="9" stroke="currentColor" stroke-width="2.5"/><path d="M8 30 C12 8, 16 10, 20 22 S28 26, 32 24" stroke="oklch(var(--p))" stroke-width="2.5" stroke-linecap="round"/></svg>
+                    <span class="font-bold text-[17px] ot-charge-only">OpenTrickler</span>
+                    <span class="font-bold text-[17px] ot-history-only">History</span>
                 </div>
-            </div>
+                <div class="hidden lg:block">
+                    <h1 class="text-2xl font-bold">Charge</h1>
+                    <span id="otSessionLine" class="text-sm ot-muted">No throws in this browser yet</span>
+                </div>
+                <!-- Desktop: tools inline. Phone: in the tools sheet next to Start. -->
+                <div class="hidden lg:flex gap-2">
+                    <button class="btn btn-neutral border-base-300" onclick="scaleForceZero()">Zero scale</button>
+                    <button class="btn btn-neutral border-base-300" onclick="otOpenTools()">Gate</button>
+                    <button class="btn btn-neutral border-base-300" onclick="onNavButtonClicked('purge')">Purge</button>
+                </div>
+            </header>
 
             <!-- Manual finish banner: appears while waiting for hand-cut kernels -->
-            <div id="tricklerManualFinishBanner" class="lg:col-span-2 mx-3 mb-2 alert py-3" style="display:none; background: color-mix(in oklch, oklch(var(--wa)) 24%, oklch(var(--b1))); border-color: oklch(var(--wa));">
+            <div id="tricklerManualFinishBanner" class="mb-3 alert py-3 rounded-2xl" style="display:none; background: color-mix(in oklch, oklch(var(--wa)) 20%, oklch(var(--b2))); border-color: oklch(var(--wa));">
                 <div class="w-full">
                     <div class="font-bold text-lg flex items-center gap-2">
                         <span class="inline-block w-3 h-3 rounded-full animate-pulse" style="background: oklch(var(--wa));"></span>
@@ -109,250 +335,266 @@
                 </div>
             </div>
 
-            <!-- Two columns on desktop: controls left, charts right. On narrow screens the
-                 wrappers are display:contents and the order-* classes keep the phone order. -->
-            <div class="contents lg:flex lg:flex-col lg:col-start-1 lg:min-w-0">
-            <!-- Row 1 -->
-            <div class="order-1 grid grid-cols-2">
+            <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] lg:gap-5 lg:items-start">
 
-                <!-- Stat 1: Current Weight  -->
-                <div class="stat">
-                    <div class="stat-title">Current Weight</div>
-                    <div id="currentWeightDecimal" class="stat-value">---</div>
-                    <button id="profileName" type="button" class="stat-desc text-primary link p-0 bg-transparent border-0" onclick="onProfileNameClicked()" aria-label="Change active profile">Unknown Profile</button>
-                    <div class="stat-desc">
-                        <progress id="currentWeightProgressPencentage" class="progress progress-primary" value="100" max="100"></progress>
-                    </div>
-                </div>
+            <!-- ============ Left: live charge panel ============ -->
+            <div class="ot-charge-only flex flex-col gap-4 min-w-0">
 
-                <!-- Stat 2: Charging Time -->
-                <div class="stat text-right">
-                    <div class="stat-title">Charging Time</div>
-                    <div id="chargeTimeValue" class="stat-value">-.-- s</div>
-                    <!-- These two lines are placeholders to ensure vertical alignment -->
-                    <div class="stat-desc">&nbsp;</div>
-                    <div class="stat-desc">&nbsp;</div>
-                </div>
-
-            </div>
-
-            <!-- Charge Mode Control -->
-            <section id="sectionTricklerChargeMode" class="order-2">
-                <div class="grid grid-cols-1 gap-2 px-4">
-                    <!-- Row 1 -->
-                    <div class="divider">Charge Control</div>
-
-                    <!-- Profile selector -->
-                    <div class="grid grid-cols-1 gap-1">
-                        <span class="label-text text-xs text-gray-500">Active Profile</span>
-                        <select id="tricklerProfileSelect" class="select select-bordered select-primary select-sm w-full" onchange="onTricklerProfileChanged(this)">
+                <div class="ot-card p-4 lg:p-5 flex flex-col gap-4">
+                    <!-- Active profile -->
+                    <label class="flex flex-col gap-1">
+                        <span class="ot-label">Profile</span>
+                        <select id="tricklerProfileSelect" class="select select-bordered w-full text-[15px] font-semibold min-h-12" onchange="onTricklerProfileChanged(this)" aria-label="Active profile">
                         </select>
+                    </label>
+                    <!-- Kept for the poll code, which writes the profile name here -->
+                    <button id="profileName" type="button" class="hidden" onclick="onProfileNameClicked()" aria-label="Change active profile">Unknown Profile</button>
+
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="otStatePill" class="ot-pill" data-tone="idle"><span class="ot-dot"></span><span id="otStateText">Idle</span></span>
+                        <span class="ot-num text-sm ot-muted" aria-label="Charging time"><span id="chargeTimeValue">-.-- s</span></span>
                     </div>
 
-                    <!-- Row 2 -->
-                    <ul class="steps">
-                        <li id="chargeModeStateWait" class="step step-primary">Wait</li>
+                    <div class="flex flex-col items-center gap-1 py-1">
+                        <div class="ot-weight" aria-live="polite"><span id="currentWeightDecimal">---</span><span class="text-[0.34em] ot-muted ml-1.5 font-medium">gn</span></div>
+                        <div id="otTargetLine" class="text-sm ot-muted text-center">Set a target and press Start</div>
+                    </div>
+
+                    <progress id="currentWeightProgressPencentage" class="progress progress-primary h-2.5" value="0" max="100"></progress>
+
+                    <ul class="ot-steps" aria-label="Charge progress">
+                        <li id="chargeModeStateWait" class="step">Wait</li>
                         <li id="chargeModeStateCharging" class="step">Charging</li>
                         <li id="chargeModeStateRemoveCup" class="step">Remove Cup</li>
                         <li id="chargeModeStateReturnCup" class="step">Return Cup</li>
                     </ul>
+                </div>
 
-                    <!-- Row 3 -->
-                    <input id="chargeWeightInput" type="number" step="0.001" placeholder="Charge Weight" class="input input-bordered input-primary" pattern="[0-9]+([\.,][0-9]+)?"/>
+                <!-- Charge Mode Control -->
+                <section id="sectionTricklerChargeMode">
+                    <div class="flex flex-col gap-2.5">
+                        <label for="chargeWeightInput" class="ot-label">Target charge (gn)</label>
+                        <div class="flex gap-2 items-stretch">
+                            <button type="button" class="btn btn-neutral border-base-300 ot-stepbtn" onclick="otNudgeTarget(-1)" aria-label="Decrease target by 0.1">&minus;</button>
+                            <input id="chargeWeightInput" type="number" step="0.001" inputmode="decimal" placeholder="0.00" class="input input-bordered input-primary ot-target ot-num flex-1 min-w-0" pattern="[0-9]+([\.,][0-9]+)?" onkeydown="if (event.key === 'Enter') setChargeWeight()"/>
+                            <button type="button" class="btn btn-neutral border-base-300 ot-stepbtn" onclick="otNudgeTarget(1)" aria-label="Increase target by 0.1">+</button>
+                        </div>
+                        <div id="otRecentTargets" class="flex flex-wrap items-center gap-2" style="display:none">
+                            <span class="text-xs ot-muted">Recent</span>
+                        </div>
 
-                    <!-- Row 4 -->
-                    <div class="grid grid-cols-2 gap-2">
-                        <button id="confirmButton" class="btn btn-primary btn-lg" onclick="setChargeWeight()">Start</button>
-                        <button id="stopButton" class="btn btn-warning btn-lg" onclick="enterChargeMode(false)" disabled="disabled">Stop</button>
+                        <div class="ot-action-bar flex gap-2 mt-1">
+                            <button type="button" class="btn btn-neutral border-base-300 ot-bigbtn w-16 lg:hidden" onclick="otOpenTools()" aria-label="Tools: zero scale, gate, purge">
+                                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>
+                            </button>
+                            <button id="confirmButton" class="btn btn-primary ot-bigbtn flex-1" onclick="setChargeWeight()">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+                                Start
+                            </button>
+                            <button id="stopButton" class="btn btn-error ot-bigbtn flex-1" onclick="enterChargeMode(false)" disabled="disabled">
+                                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                                Stop
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- AI Tuning Live Panel (shown during active tuning) -->
+                <div id="aiTuningMainPanel" class="ot-card p-4 text-sm" style="display: none;">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="font-bold text-primary">AI Tuning Active</span>
+                        <span id="aiMainPhase" class="badge badge-primary">-</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div><span class="ot-muted">Drop: </span><span id="aiMainDrop" class="ot-num">-</span></div>
+                        <div><span class="ot-muted">Testing: </span><span id="aiMainTesting" class="ot-num">-</span></div>
+                        <div><span class="ot-muted">Last: </span><span id="aiMainLast" class="ot-num">-</span></div>
+                        <div><button class="btn btn-warning btn-xs" onclick="aiTuningCancel()">Cancel</button></div>
                     </div>
                 </div>
-            </section>
 
-            <!-- AI Tuning Live Panel (shown during active tuning) -->
-            <div id="aiTuningMainPanel" class="order-3 bg-base-200 rounded-lg mx-4 mt-2 p-3 text-sm" style="display: none;">
-                <div class="flex justify-between items-center mb-2">
-                    <span class="font-bold text-primary">AI Tuning Active</span>
-                    <span id="aiMainPhase" class="badge badge-primary">-</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div><span class="text-gray-500">Drop: </span><span id="aiMainDrop" class="font-mono">-</span></div>
-                    <div><span class="text-gray-500">Testing: </span><span id="aiMainTesting" class="font-mono">-</span></div>
-                    <div><span class="text-gray-500">Last: </span><span id="aiMainLast" class="font-mono">-</span></div>
-                    <div><button class="btn btn-warning btn-xs" onclick="aiTuningCancel()">Cancel</button></div>
-                </div>
-            </div>
-
-            <section id="sectionTricklerCleanUpMode" class="order-5" style="display: none;">
-                <div class="grid grid-cols-1 gap-2 px-4">
-                    <div class="grid grid-cols-1 gap-2"> 
-                        <span class="label-text">Trickler Speed (rps)</span>
-                        <input id="tricklerSpeedSlider" type="range" min="-10" max="10" value="0" class="range range-lg" step="0.5" oninput="debouncedOnTricklerSpeedUpdate()"/>
-                        <button class="btn btn-primary w-full" onclick="onStopCleanupButtonClicked()">Stop</button>
-                    </div>
-                </div>
-            </section>
-
-            <div class="order-6 grid grid-cols-1 gap-2 px-4">
-                <div class="divider">Scale Control</div>
-                <div class="grid grid-cols-1 gap-2">
-                    <button class="btn btn-neutral" onclick="scaleForceZero()">Scale Zero</button>
-					<div class="h-8"></div>
-					<!-- Gate Ratio Control -->
-                    <div class="grid grid-cols-1 gap-2">
-                        <div class="divider">Gate Control</div>
-                    </div>
-                      
-				</div>				
-                    
-				<div class="grid grid-cols-3 gap-2"> 
-					<button class="btn btn-neutral" onclick="servoGateSetState(2)">Gate Open</button>
-					
-					
-					<input id="servoGateRatioNumber"
-						   type="number"
-						   min="0"
-						   max="1"
-						   step="0.001"
-						   value="0.500"
-						   class="input input-bordered input-primary"
-						   readonly />
-								
-					<button class="btn btn-neutral" onclick="servoGateSetState(1)">Gate Close</button>
-				</div>
-				<div></div>
-                <div class="grid grid-cols-1 gap-2">
-                        <input id="servoGateRatioSlider"
-                               type="range"
-                               min="0"
-                               max="1000"
-                               step="1"
-                               value="500"
-                               class="range range-lg"
-                               oninput="onServoGateRatioInput(); debouncedServoGateRatioSend();" />
-				</div>
-				<div class="grid grid-cols-1 gap-2">
-					<div></div>
-					<div class="flex justify-between w-full">
-						<span class="label-text">0.000 = Open</span>
-						<span class="label-text">1.000 = Close</span>
-					</div>
-				</div>
-			</div>
-            </div>
-
-            <div class="contents lg:flex lg:flex-col lg:col-start-2 lg:min-w-0">
-            <!-- Charge timeline (weight / motor speed over time for the last charge) -->
-            <div id="chargeTimelineCard" class="order-4 px-3 pt-3">
-                <div class="card bg-base-200 rounded-box">
-                    <div class="card-body p-3 gap-2">
+                <!-- Purge / clean-up mode (replaces the charge controls while active) -->
+                <section id="sectionTricklerCleanUpMode" style="display: none;">
+                    <div class="ot-card p-4 flex flex-col gap-3">
                         <div class="flex items-center justify-between">
-                            <span class="text-sm font-semibold flex items-center gap-2">Charge Timeline
-                                <span id="ctLiveBadge" class="badge badge-primary badge-sm" style="display:none">recording</span>
-                            </span>
-                            <div class="join">
-                                <button id="ctBtnLast" class="btn btn-xs join-item btn-active" onclick="ctSetLast5(false)">Last</button>
-                                <button id="ctBtnLast5" class="btn btn-xs join-item" onclick="ctSetLast5(true)">Last 5</button>
-                            </div>
+                            <span class="font-semibold">Purge</span>
+                            <span class="ot-pill" data-tone="active"><span class="ot-dot"></span>Running</span>
                         </div>
-
-                        <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs opacity-80">
-                            <span class="flex items-center gap-1"><span class="inline-block w-3 h-2 rounded-sm" style="background: oklch(var(--p) / .18)"></span>Coarse</span>
-                            <span class="flex items-center gap-1"><span class="inline-block w-3 h-2 rounded-sm" style="background: oklch(var(--s) / .18)"></span>Fine</span>
-                            <span class="flex items-center gap-1"><span class="inline-block w-3 h-2 rounded-sm" style="background: oklch(var(--bc) / .08)"></span>Settle</span>
-                            <span class="flex items-center gap-1"><span class="inline-block w-3 border-t-2 border-dashed" style="border-color: oklch(var(--a))"></span>Motor rps</span>
+                        <label for="tricklerSpeedSlider" class="ot-label">Trickler speed (rps)</label>
+                        <input id="tricklerSpeedSlider" type="range" min="-10" max="10" value="0" class="range range-primary range-lg" step="0.5" oninput="debouncedOnTricklerSpeedUpdate()"/>
+                        <div class="flex justify-between text-xs ot-muted"><span>&minus;10 reverse</span><span>0</span><span>+10 forward</span></div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button class="btn btn-error ot-bigbtn" onclick="onStopCleanupButtonClicked()">Stop motor</button>
+                            <button class="btn btn-neutral border-base-300 ot-bigbtn" onclick="onNavButtonClicked('trickler')">Exit purge</button>
                         </div>
-
-                        <div id="ctChart" class="w-full"></div>
-
-                        <div class="flex items-center justify-between -mb-1">
-                            <span class="text-xs font-semibold opacity-70">Fine approach (last 3 gn)</span>
-                            <span id="ctTolLabel" class="text-[10px] opacity-60"></span>
-                        </div>
-                        <div id="ctDetail" class="w-full"></div>
-
-                        <div class="grid grid-cols-4 gap-1 text-center">
-                            <div class="bg-base-100 rounded-lg py-1">
-                                <div class="text-[10px] uppercase opacity-60">Final</div>
-                                <div id="ctFinal" class="text-sm font-bold ct-num">-</div>
-                            </div>
-                            <div class="bg-base-100 rounded-lg py-1">
-                                <div class="text-[10px] uppercase opacity-60">Error</div>
-                                <div id="ctError" class="text-sm font-bold ct-num">-</div>
-                            </div>
-                            <div class="bg-base-100 rounded-lg py-1">
-                                <div class="text-[10px] uppercase opacity-60">Coarse</div>
-                                <div id="ctCoarse" class="text-sm font-bold ct-num">-</div>
-                            </div>
-                            <div class="bg-base-100 rounded-lg py-1">
-                                <div class="text-[10px] uppercase opacity-60">Fine</div>
-                                <div id="ctFine" class="text-sm font-bold ct-num">-</div>
-                            </div>
-                        </div>
-                        <div id="ctInfo" class="text-xs opacity-60">No charge recorded since power-on.</div>
                     </div>
-                </div>
+                </section>
             </div>
 
-            <!-- Throw history -->
-            <div class="order-7 px-3 pt-4 pb-2">
-                <div class="collapse collapse-arrow bg-base-200 rounded-box">
-                    <input type="checkbox" checked />
-                    <div class="collapse-title text-sm font-semibold flex items-center justify-between pr-10">
-                        <span>Throw History</span>
-                        <span id="throwHistorySummary" class="text-xs font-normal opacity-70">no throws yet</span>
+            <!-- ============ Right: statistics, timeline, history ============ -->
+            <div class="flex flex-col gap-4 lg:gap-5 min-w-0">
+
+                <!-- Key numbers (phone: below the controls / top of History) -->
+                <div class="grid grid-cols-3 lg:grid-cols-4 gap-2 lg:gap-3">
+                    <div class="ot-tile text-center lg:text-left">
+                        <div class="text-xs ot-muted">Last</div>
+                        <div id="otKpiLast" class="ot-num font-bold text-[15px] lg:text-2xl">-</div>
                     </div>
-                    <div class="collapse-content">
-                        <div class="grid grid-cols-2 gap-2 mb-3">
-                            <div class="stat bg-base-100 rounded-box p-3 items-center text-center">
-                                <div class="stat-title text-xs">Mean Error</div>
-                                <div id="throwStatMean" class="stat-value text-5xl font-bold">-</div>
-                                <div class="stat-desc text-xs">grains</div>
+                    <div class="ot-tile text-center lg:text-left">
+                        <div class="text-xs ot-muted">Std dev</div>
+                        <div id="otKpiSd" class="ot-num font-bold text-[15px] lg:text-2xl">-</div>
+                    </div>
+                    <div class="ot-tile text-center lg:text-left">
+                        <div class="text-xs ot-muted">Avg time</div>
+                        <div id="otKpiTime" class="ot-num font-bold text-[15px] lg:text-2xl">-</div>
+                    </div>
+                    <div class="ot-tile hidden lg:block">
+                        <div class="text-xs ot-muted">In tolerance</div>
+                        <div id="otKpiInTol" class="ot-num font-bold text-2xl text-success">-</div>
+                    </div>
+                </div>
+
+                <!-- Charge timeline (weight / motor speed over time for the last charge) -->
+                <div id="chargeTimelineCard" class="ot-history-only">
+                    <div class="ot-card">
+                        <div class="p-4 lg:p-5 flex flex-col gap-2">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-[15px] font-semibold flex items-center gap-2">Charge timeline
+                                    <span id="ctLiveBadge" class="badge badge-primary badge-sm" style="display:none">recording</span>
+                                </h2>
+                                <div class="join">
+                                    <button id="ctBtnLast" class="btn btn-sm join-item btn-active" onclick="ctSetLast5(false)">Last</button>
+                                    <button id="ctBtnLast5" class="btn btn-sm join-item" onclick="ctSetLast5(true)">Last 5</button>
+                                </div>
                             </div>
-                            <div class="stat bg-base-100 rounded-box p-3 items-center text-center">
-                                <div class="stat-title text-xs">Std Deviation</div>
-                                <div id="throwStatSd" class="stat-value text-5xl font-bold">-</div>
-                                <div id="throwStatSdDesc" class="stat-desc text-xs">grains</div>
+
+                            <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs ot-muted">
+                                <span class="flex items-center gap-1"><span class="inline-block w-3 h-2 rounded-sm" style="background: oklch(var(--p) / .18)"></span>Coarse</span>
+                                <span class="flex items-center gap-1"><span class="inline-block w-3 h-2 rounded-sm" style="background: oklch(var(--s) / .18)"></span>Fine</span>
+                                <span class="flex items-center gap-1"><span class="inline-block w-3 h-2 rounded-sm" style="background: oklch(var(--bc) / .08)"></span>Settle</span>
+                                <span class="flex items-center gap-1"><span class="inline-block w-3 border-t-2 border-dashed" style="border-color: oklch(var(--a))"></span>Motor rps</span>
+                            </div>
+
+                            <div id="ctChart" class="w-full"></div>
+
+                            <div class="flex items-center justify-between -mb-1">
+                                <span class="text-xs font-semibold ot-muted">Fine approach (last 3 gn)</span>
+                                <span id="ctTolLabel" class="text-[10px] opacity-60"></span>
+                            </div>
+                            <div id="ctDetail" class="w-full"></div>
+
+                            <div class="grid grid-cols-4 gap-1.5 text-center">
+                                <div class="bg-base-100 rounded-xl py-1.5">
+                                    <div class="text-[10px] uppercase ot-muted">Final</div>
+                                    <div id="ctFinal" class="text-sm font-bold ot-num">-</div>
+                                </div>
+                                <div class="bg-base-100 rounded-xl py-1.5">
+                                    <div class="text-[10px] uppercase ot-muted">Error</div>
+                                    <div id="ctError" class="text-sm font-bold ot-num">-</div>
+                                </div>
+                                <div class="bg-base-100 rounded-xl py-1.5">
+                                    <div class="text-[10px] uppercase ot-muted">Coarse</div>
+                                    <div id="ctCoarse" class="text-sm font-bold ot-num">-</div>
+                                </div>
+                                <div class="bg-base-100 rounded-xl py-1.5">
+                                    <div class="text-[10px] uppercase ot-muted">Fine</div>
+                                    <div id="ctFine" class="text-sm font-bold ot-num">-</div>
+                                </div>
+                            </div>
+                            <div id="ctInfo" class="text-xs ot-muted">No charge recorded since power-on.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Throw history -->
+                <div id="otHistoryCard" class="ot-history-only ot-card">
+                    <div class="p-4 lg:p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-[15px] font-semibold">Throw history</h2>
+                            <span id="throwHistorySummary" class="text-xs ot-muted">no throws yet</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 mb-3">
+                            <div class="bg-base-100 rounded-2xl p-3 text-center">
+                                <div class="text-xs ot-muted">Mean error</div>
+                                <div id="throwStatMean" class="ot-num text-3xl lg:text-4xl font-bold mt-1">-</div>
+                                <div class="text-xs ot-muted">grains</div>
+                            </div>
+                            <div class="bg-base-100 rounded-2xl p-3 text-center">
+                                <div class="text-xs ot-muted">Std deviation</div>
+                                <div id="throwStatSd" class="ot-num text-3xl lg:text-4xl font-bold mt-1">-</div>
+                                <div id="throwStatSdDesc" class="text-xs ot-muted">grains</div>
                             </div>
                         </div>
-                        <div id="throwStatBasis" class="text-xs opacity-70 mb-2"></div>
-                        <label class="label cursor-pointer justify-start gap-2 py-1">
-                            <input type="checkbox" id="includeRejectsChk" class="checkbox checkbox-sm" onchange="onIncludeRejectsChanged(this)">
-                            <span class="label-text text-sm">Include rejected throws in Mean and SD</span>
-                        </label>
-                        <div class="text-xs opacity-70 mb-2 ot-help">By default the statistics only count throws that landed inside your Accepted Charge Tolerance, because anything outside it would be tipped back into the hopper rather than loaded &mdash; so it never becomes a round and should not skew the numbers describing your ammunition. Tick this to include the rejects instead, which is useful when you are diagnosing the trickler itself rather than judging load consistency.</div>
+                        <div id="throwStatBasis" class="text-xs ot-muted mb-2"></div>
                         <div id="throwHistoryChart" class="w-full mb-2"></div>
-                        <div class="overflow-x-auto max-h-56">
-                            <table class="table table-xs">
-                                <thead><tr><th>#</th><th>Target</th><th>Actual</th><th>Error</th><th>Time</th></tr></thead>
+                        <div class="overflow-x-auto max-h-72 lg:max-h-80 rounded-xl border border-base-300">
+                            <table class="table table-sm ot-num">
+                                <thead class="sticky top-0 bg-base-200"><tr><th>#</th><th>Target</th><th>Actual</th><th>Error</th><th>Time</th></tr></thead>
                                 <tbody id="throwHistoryBody"></tbody>
                             </table>
                         </div>
-                        <button class="btn btn-ghost btn-xs mt-1" onclick="clearThrowHistory()">Clear</button>
+                        <label class="label cursor-pointer justify-start gap-2 py-2 mt-1">
+                            <input type="checkbox" id="includeRejectsChk" class="checkbox checkbox-sm checkbox-primary" onchange="onIncludeRejectsChanged(this)">
+                            <span class="label-text text-sm">Include rejected throws in Mean and SD</span>
+                        </label>
+                        <div class="text-xs ot-muted mb-2 ot-help">By default the statistics only count throws that landed inside your Accepted Charge Tolerance, because anything outside it would be tipped back into the hopper rather than loaded &mdash; so it never becomes a round and should not skew the numbers describing your ammunition. Tick this to include the rejects instead, which is useful when you are diagnosing the trickler itself rather than judging load consistency.</div>
+                        <button class="btn btn-ghost btn-sm" onclick="clearThrowHistory()">Clear history</button>
                     </div>
                 </div>
             </div>
             </div>
-		</div>
-
-        
+        </div>
     </section>
 
     <!-- The Settings Page -->
-    <section id="sectionSettings" style="display: none;">
-        <div class="drawer ot-drawer-lg">
-            <input id="settingsDrawer" type="checkbox" class="drawer-toggle" /> 
-            <div class="drawer-content exclude-bottom-nav">
-                <!-- Navbar, fixed at the top-->
-                <div class="w-full navbar sticky top-0 bg-base-100">
-                    <div class="flex-none">
-                        <label for="settingsDrawer" aria-label="open sidebar" class="btn btn-square btn-ghost lg:hidden">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-6 h-6 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-                        </label>
+    <section id="sectionSettings" class="ot-settings-menu-open" style="display: none;">
+        <!-- Kept for the existing JS, which unchecks it after a page is picked -->
+        <input id="settingsDrawer" type="checkbox" class="hidden" aria-hidden="true" tabindex="-1" />
+        <div class="ot-settings">
+            <!-- Grouped settings list: full screen on phones, sidebar on desktop -->
+            <aside class="ot-settings-menu" aria-label="Settings sections">
+                <h1 class="text-2xl font-bold mb-3 lg:hidden">Settings</h1>
+                <label class="input input-bordered flex items-center gap-2 mb-4 min-h-11 h-11">
+                    <svg class="w-4 h-4 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input id="otSettingsSearch" type="search" class="grow min-w-0" placeholder="Search settings" aria-label="Search settings" oninput="otFilterSettingsMenu(this.value)" />
+                </label>
+                <div id="drawerSlide">
+                    <div class="ot-label ot-menu-title" data-group-title>Charging</div>
+                    <ul class="ot-menu-group">
+                        <li><a data-target="settings-profile" onclick="onSettingsLinkClicked('settings-profile')">Profiles</a></li>
+                        <li><a data-target="tuning" onclick="onTuningMenuClicked()">AI / PID Tuning</a></li>
+                    </ul>
+                    <div class="ot-label ot-menu-title" data-group-title>Hardware</div>
+                    <ul class="ot-menu-group">
+                        <li><a data-target="settings-scale" onclick="onSettingsLinkClicked('settings-scale')">Scale</a></li>
+                        <li><a data-target="settings-coarse-motor" onclick="onSettingsLinkClicked('settings-coarse-motor')">Coarse Trickler Motor</a></li>
+                        <li><a data-target="settings-fine-motor" onclick="onSettingsLinkClicked('settings-fine-motor')">Fine Trickler Motor</a></li>
+                        <li><a data-target="settings-servo-gate" onclick="onSettingsLinkClicked('settings-servo-gate')">Servo Gate</a></li>
+                        <li><a data-target="settings-mini-12864-module" onclick="onSettingsLinkClicked('settings-mini-12864-module')">Display &amp; Buttons</a></li>
+                        <li><a data-target="settings-neopixel-led" onclick="onSettingsLinkClicked('settings-neopixel-led')">Neopixel LED</a></li>
+                    </ul>
+                    <div class="ot-label ot-menu-title" data-group-title>System</div>
+                    <ul class="ot-menu-group">
+                        <li><a data-target="settings-wireless" onclick="onSettingsLinkClicked('settings-wireless')">Wireless</a></li>
+                        <li><a data-target="settings-firmware-update" onclick="onSettingsLinkClicked('settings-firmware-update')">Firmware Update</a></li>
+                        <li><a data-target="settings-system-control" onclick="onSettingsLinkClicked('settings-system-control')">System</a></li>
+                    </ul>
+                </div>
+            </aside>
+
+            <div class="ot-settings-content">
+                <!-- Page header, sticky at the top -->
+                <div class="sticky top-0 z-20 flex items-center gap-2 px-3 lg:px-8 py-3 bg-base-100/95 backdrop-blur border-b border-base-300">
+                    <button type="button" class="btn btn-ghost btn-square lg:hidden" onclick="otShowSettingsMenu()" aria-label="Back to all settings">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                    </button>
+                    <div class="flex flex-col leading-tight">
+                        <span class="text-xs ot-muted hidden lg:block">Settings</span>
+                        <span id="settingsSectionTitle" class="text-lg font-bold">---</span>
                     </div>
-                    <div id="settingsSectionTitle" class="flex-1 px-2 mx-2">---</div>
                 </div>
 
-                <div class="grid grid-cols-1 px-6 gap-2 lg:max-w-4xl">
+                <div class="grid grid-cols-1 px-4 lg:px-8 pt-4 gap-2 lg:max-w-4xl">
                     <!-- Scale Settings -->
                     <section class="settings-page" id="settings-scale" name="Scale">
                         <form id="scaleConfigForm" action="/rest/scale_config" class="grid grid-cols-1 gap-3">
@@ -1812,60 +2054,114 @@
 
                 </div>
             </div> 
-            <div class="drawer-side exclude-bottom-nav">
-                <label id="closeDrawerSide" for="settingsDrawer" aria-label="close sidebar" class="drawer-overlay"></label> 
-                <ul id="drawerSlide" class="menu p-2 w-60 min-h-full bg-base-200">
-                    <!-- Sidebar content here -->
-                    <li><a class="text-lg" onclick="onSettingsLinkClicked('settings-scale')">Scale</a></li>
-                    <li><a class="text-lg" onclick="onSettingsLinkClicked('settings-profile')">Profile</a></li>
-                    <li><a class="text-lg" onclick="onSettingsLinkClicked('settings-wireless')">Wireless</a></li>
-                    <li><a class="text-lg" onclick="onSettingsLinkClicked('settings-mini-12864-module')">Display &amp; Buttons</a></li>
-                    <li><a class="text-lg flex justify-between" onclick="onSettingsLinkClicked('settings-coarse-motor')">Coarse Trickler Motor</a></li>
-                    <li><a class="text-lg flex justify-between" onclick="onSettingsLinkClicked('settings-fine-motor')">Fine Trickler Motor</a></li>
-                    <li><a class="text-lg flex justify-between" onclick="onSettingsLinkClicked('settings-neopixel-led')">Neopixel LED</a></li>
-                    <li><a class="text-lg flex justify-between" onclick="onSettingsLinkClicked('settings-servo-gate')">Servo Gate</a></li>
-                    <li><a class="text-lg" onclick="onTuningMenuClicked()">AI / PID Tuning</a></li>
-                    <li><a class="text-lg" onclick="onSettingsLinkClicked('settings-firmware-update')">Firmware Update</a></li>
-                    <li><a class="text-lg" onclick="onSettingsLinkClicked('settings-system-control')">System</a></li>
-                </ul>
             </div>
         </div>
-
     </section>
-</div>
+</main>
 
 
-<!-- Bottom navigation bar -->
-<div class="btm-nav">
-    <button id="tricklerNavButton" class="active" onclick="onNavButtonClicked('trickler')">
-        <svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-            <path stroke="currentColor" stroke-linecap="round" stroke-width="2" d="M18.796 4H5.204a1 1 0 0 0-.753 1.659l5.302 6.058a1 1 0 0 1 .247.659v4.874a.5.5 0 0 0 .2.4l3 2.25a.5.5 0 0 0 .8-.4v-7.124a1 1 0 0 1 .247-.659l5.302-6.059c.566-.646.106-1.658-.753-1.658Z"/>
-          </svg>          
-        <span class="text-sm text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-500">Trickler</span>
+<!-- Desktop side rail -->
+<nav class="ot-siderail hidden lg:flex" aria-label="Main">
+    <div class="flex items-center gap-2.5 px-2 pb-5">
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="9" stroke="currentColor" stroke-width="2.5"/><path d="M8 30 C12 8, 16 10, 20 22 S28 26, 32 24" stroke="oklch(var(--p))" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span class="flex flex-col leading-tight">
+            <span class="font-bold">OpenTrickler</span>
+            <span class="text-[11px] font-semibold tracking-[0.14em] text-info">AUTOTUNE</span>
+        </span>
+    </div>
+    <button class="ot-railbtn ot-nav-active" data-nav="trickler" onclick="onNavButtonClicked('trickler')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M7 20l2-9h6l2 9M12 11V4M9 4h6"/></svg>
+        <span>Charge</span>
     </button>
-    <button id="settingsNavButton" onclick="onNavButtonClicked('settings')">
-        <svg class="w-5 h-5 mb-2 text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 20">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 12.25V1m0 11.25a2.25 2.25 0 0 0 0 4.5m0-4.5a2.25 2.25 0 0 1 0 4.5M4 19v-2.25m6-13.5V1m0 2.25a2.25 2.25 0 0 0 0 4.5m0-4.5a2.25 2.25 0 0 1 0 4.5M10 19V7.75m6 4.5V1m0 11.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM16 19v-2"/>
-        </svg>
-        <span class="text-sm text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-500">Settings</span>
+    <button class="ot-railbtn" data-nav="history" onclick="onNavButtonClicked('history')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg>
+        <span>History</span>
+    </button>
+    <button class="ot-railbtn" data-nav="aiTuning" onclick="onNavButtonClicked('aiTuning')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM4 12h16m-8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM4 18h16m-4 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+        <span class="ot-nav-label">PID Tuning</span>
+    </button>
+    <button class="ot-railbtn" data-nav="settings" onclick="onNavButtonClicked('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <span>Settings</span>
+    </button>
+    <div class="flex-1"></div>
+    <div class="ot-tile flex flex-col gap-1.5 text-xs ot-muted">
+        <span class="flex items-center gap-2"><span id="otLinkDot" class="ot-dot" style="background: oklch(var(--bc) / .4)"></span><span id="otLinkText">Connecting&hellip;</span></span>
+    </div>
+</nav>
+
+<!-- Phone bottom tab bar -->
+<nav class="ot-bottomnav lg:hidden" aria-label="Main">
+    <button id="tricklerNavButton" class="ot-navbtn ot-nav-active" data-nav="trickler" onclick="onNavButtonClicked('trickler')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14M7 20l2-9h6l2 9M12 11V4M9 4h6"/></svg>
+        <span>Charge</span>
+    </button>
+    <button id="historyNavButton" class="ot-navbtn" data-nav="history" onclick="onNavButtonClicked('history')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg>
+        <span>History</span>
     </button>
     <!-- Icon/label swap between AI Tuning and PID Tuning based on the active
          profile's Controller setting -- see _setTuningNavButton() -- so this
          markup starts on the PID Tuning default and is corrected by JS as
          soon as the active profile's controller is known. -->
-    <button id="aiTuningNavButton" onclick="onNavButtonClicked('aiTuning')">
-        <svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM4 12h16m-8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM4 18h16m-4 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/>
-        </svg>
-        <span class="text-sm text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-500">PID Tuning</span>
+    <button id="aiTuningNavButton" class="ot-navbtn" data-nav="aiTuning" onclick="onNavButtonClicked('aiTuning')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM4 12h16m-8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM4 18h16m-4 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+        <span class="ot-nav-label">PID Tuning</span>
     </button>
-    <button id="purgeNavButton" onclick="onNavButtonClicked('purge')">
-        <svg class="w-6 h-6 text-gray-800 dark:text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12H4m12 0-4 4m4-4-4-4m3-4h2a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-2"/>
-          </svg>
-        <span class="text-sm text-gray-500 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-500">Purge</span>
+    <button id="settingsNavButton" class="ot-navbtn" data-nav="settings" onclick="onNavButtonClicked('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <span>Settings</span>
     </button>
-</div>
+</nav>
+
+<!-- Tools sheet: scale zero, servo gate and purge -->
+<dialog id="otToolsDialog" class="modal modal-bottom sm:modal-middle">
+    <div class="modal-box flex flex-col gap-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+        <div class="flex items-center justify-between">
+            <h3 class="font-bold text-lg">Tools</h3>
+            <form method="dialog"><button class="btn btn-ghost btn-sm btn-square" aria-label="Close">&#x2715;</button></form>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+            <button class="btn btn-neutral border-base-300 min-h-14 h-auto" onclick="scaleForceZero()">Zero scale</button>
+            <button class="btn btn-neutral border-base-300 min-h-14 h-auto" onclick="otCloseTools(); onNavButtonClicked('purge')">Purge</button>
+        </div>
+
+        <div class="flex flex-col gap-2">
+            <span class="ot-label">Servo gate</span>
+            <div class="grid grid-cols-[1fr_6rem_1fr] gap-2">
+                <button class="btn btn-neutral border-base-300 min-h-12 h-auto" onclick="servoGateSetState(2)">Open</button>
+                <input id="servoGateRatioNumber"
+                       type="number"
+                       min="0"
+                       max="1"
+                       step="0.001"
+                       value="0.500"
+                       class="input input-bordered text-center ot-num min-h-12"
+                       aria-label="Gate position (0 = open, 1 = closed)"
+                       readonly />
+                <button class="btn btn-neutral border-base-300 min-h-12 h-auto" onclick="servoGateSetState(1)">Close</button>
+            </div>
+            <input id="servoGateRatioSlider"
+                   type="range"
+                   min="0"
+                   max="1000"
+                   step="1"
+                   value="500"
+                   class="range range-primary range-lg"
+                   aria-label="Gate position"
+                   oninput="onServoGateRatioInput(); debouncedServoGateRatioSend();" />
+            <div class="flex justify-between w-full text-xs ot-muted">
+                <span>0.000 = Open</span>
+                <span>1.000 = Close</span>
+            </div>
+        </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+    </form>
+</dialog>
 
 
 <!-- Other resources -->
@@ -2066,6 +2362,7 @@ const ChargeModeState = Object.freeze({
     function setChargeWeight() {
         // Read charge weight
         const chargeWeight = document.getElementById("chargeWeightInput").value;
+        if (chargeWeight != "") _otRememberTarget(chargeWeight);
 
         // If the charge weight is empty
         if (chargeWeight == "") {
@@ -2466,6 +2763,8 @@ const ChargeModeState = Object.freeze({
             // Update web element
             _setCurrentWeight(current_charge_weight, percentage);
             _setChargeModeStateWidget(charge_mode_state);
+            _otUpdateChargeHud(charge_weight_set_point, current_charge_weight, charge_mode_state);
+            _otSetLink(true);
 
             profileName = document.getElementById("profileName");
             profileName.innerText = String(profile_name);
@@ -2506,6 +2805,7 @@ const ChargeModeState = Object.freeze({
             console.error("Error reading charge mode settings");
             _setCurrentWeight("---", 0);
             _setChargeModeStateWidget(ChargeModeState.WAIT);
+            _otSetLink(false);
         })
         .finally(() => {
             // Poll AI tuning status for live panel
@@ -2646,20 +2946,36 @@ const ChargeModeState = Object.freeze({
     }
     const debouncedServoGateRatioSendFromNumber = debounce(sendServoGateRatioFromNumber, 120);
     // Switch pages
+    // Highlights the matching entry in both the phone tab bar and the
+    // desktop side rail (purge has no tab of its own: it lives in the tools
+    // sheet and keeps the Charge tab highlighted).
+    function _setActiveNav(name) {
+        document.querySelectorAll('[data-nav]').forEach(el => {
+            const on = el.getAttribute('data-nav') === name;
+            el.classList.toggle('ot-nav-active', on);
+            el.classList.toggle('active', on);
+            if (on) el.setAttribute('aria-current', 'page');
+            else el.removeAttribute('aria-current');
+        });
+    }
+
+    function _setTricklerView(view) {
+        const sectionTrickler = document.getElementById("sectionTrickler");
+        sectionTrickler.classList.toggle('ot-view-charge', view !== 'history');
+        sectionTrickler.classList.toggle('ot-view-history', view === 'history');
+    }
+
     function onNavButtonClicked(button) {
         const sectionTrickler = document.getElementById("sectionTrickler");
         const sectionTricklerChargeMode = document.getElementById("sectionTricklerChargeMode");
         const sectionTricklerCleanUpMode = document.getElementById("sectionTricklerCleanUpMode");
 
         const sectionSettings = document.getElementById("sectionSettings");
-
-        const settingsNavButton = document.getElementById("settingsNavButton")
-        const purgeNavButton = document.getElementById("purgeNavButton");
-        const tricklerNavButton = document.getElementById("tricklerNavButton");
-        const aiTuningNavButton = document.getElementById("aiTuningNavButton");
+        const wasInCleanUp = sectionTricklerCleanUpMode.style.display !== "none";
 
         switch (button) {
             case "trickler":
+            case "history":
                 enterCleanUpMode(false);
 
                 // Section control
@@ -2667,12 +2983,10 @@ const ChargeModeState = Object.freeze({
                 sectionTrickler.style.display = "block";
                 sectionTricklerChargeMode.style.display = "block";
                 sectionTricklerCleanUpMode.style.display = "none";
+                _setTricklerView(button === "history" ? "history" : "charge");
 
                 // Button active control
-                settingsNavButton.classList.remove("active");
-                purgeNavButton.classList.remove("active");
-                aiTuningNavButton.classList.remove("active");
-                tricklerNavButton.classList.add("active");
+                _setActiveNav(button);
 
                 // Stop AI history poll when leaving settings
                 _stopAiHistoryPoll();
@@ -2682,18 +2996,24 @@ const ChargeModeState = Object.freeze({
 
                 // Restart
                 _restartPoll();
+
+                // Desktop shows everything on one page: jump to the history card
+                if (button === "history" && window.matchMedia('(min-width: 1024px)').matches) {
+                    const card = document.getElementById('otHistoryCard');
+                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    window.scrollTo(0, 0);
+                }
                 break;
             case "purge":
                 sectionSettings.style.display = "none";
                 sectionTrickler.style.display = "block";
                 sectionTricklerChargeMode.style.display = "none";
                 sectionTricklerCleanUpMode.style.display = "block";
+                _setTricklerView("charge");
 
                 // Button active control
-                settingsNavButton.classList.remove("active");
-                tricklerNavButton.classList.remove("active");
-                aiTuningNavButton.classList.remove("active");
-                purgeNavButton.classList.add("active");
+                _setActiveNav("trickler");
                 
                 // Restart
                 _restartPoll();
@@ -2705,14 +3025,17 @@ const ChargeModeState = Object.freeze({
                 enterCleanUpMode(true);
                 break;
             case "settings":
+                if (wasInCleanUp) {
+                    enterCleanUpMode(false);
+                    sectionTricklerChargeMode.style.display = "block";
+                    sectionTricklerCleanUpMode.style.display = "none";
+                }
                 sectionTrickler.style.display = "none";
                 sectionSettings.style.display = "block";
+                window.scrollTo(0, 0);
 
                 // Button active control
-                tricklerNavButton.classList.remove("active");
-                purgeNavButton.classList.remove("active");
-                aiTuningNavButton.classList.remove("active");
-                settingsNavButton.classList.add("active");
+                _setActiveNav("settings");
 
                 // Remove polling event
                 clearTimeout(pollSetTimeoutId);
@@ -2720,19 +3043,24 @@ const ChargeModeState = Object.freeze({
                 // Pre-load profile names so dropdowns show names immediately
                 loadProfileDropdowns();
 
-                // Load the first settings
+                // Load the first settings (desktop shows it next to the list;
+                // phones start on the grouped list)
                 onSettingsLinkClicked("settings-scale");
+                otShowSettingsMenu();
                 
                 break;
             case "aiTuning":
+                if (wasInCleanUp) {
+                    enterCleanUpMode(false);
+                    sectionTricklerChargeMode.style.display = "block";
+                    sectionTricklerCleanUpMode.style.display = "none";
+                }
                 sectionTrickler.style.display = "none";
                 sectionSettings.style.display = "block";
+                window.scrollTo(0, 0);
 
                 // Button active control
-                tricklerNavButton.classList.remove("active");
-                purgeNavButton.classList.remove("active");
-                settingsNavButton.classList.remove("active");
-                aiTuningNavButton.classList.add("active");
+                _setActiveNav("aiTuning");
 
                 // Remove polling event
                 clearTimeout(pollSetTimeoutId);
@@ -2780,6 +3108,15 @@ const ChargeModeState = Object.freeze({
         if (settingsDrawer.checked) {
             settingsDrawer.checked = false;
         }
+
+        // Phone: leave the grouped list and show the page. Mark the entry.
+        document.getElementById("sectionSettings").classList.remove("ot-settings-menu-open");
+        const menuKey = (sectionId === 'settings-ai-tuning' || sectionId === 'settings-pid-autotune') ? 'tuning' : sectionId;
+        document.querySelectorAll('#drawerSlide a[data-target]').forEach(a => {
+            a.classList.toggle('ot-menu-active', a.getAttribute('data-target') === menuKey);
+        });
+        _otClearDirty(targetSection);
+        window.scrollTo(0, 0);
 
         // Populate values
         _stopUpdateStatusPoll();
@@ -3337,6 +3674,8 @@ const ChargeModeState = Object.freeze({
                 }
             }
         }
+
+        _otUpdateKpis(all, shown, isAccepted);
 
         // Inline error chart: a zero line with one bar per throw.
         if (chart) {
@@ -3968,6 +4307,7 @@ const ChargeModeState = Object.freeze({
 
             // Bind actions
             dialogApplySettingsButton.onclick = function() {
+                _otClearDirty(form.closest("section"));
                 if (isMergedProfilePage) {
                     putProfilePageForms(false);
                 } else {
@@ -3976,6 +4316,7 @@ const ChargeModeState = Object.freeze({
             }
 
             dialogSaveToEepromButton.onclick = function() {
+                _otClearDirty(form.closest("section"));
                 if (isMergedProfilePage) {
                     putProfilePageForms(true);
                 } else {
@@ -4541,12 +4882,12 @@ const ChargeModeState = Object.freeze({
     // knows which settings page to open.
     function _setTuningNavButton(isAdaptive) {
         _activeControllerIsAdaptive = !!isAdaptive;
-        const btn = document.getElementById('aiTuningNavButton');
-        if (!btn) return;
-        const path = btn.querySelector('svg path');
-        const label = btn.querySelector('span');
-        if (path) path.setAttribute('d', _activeControllerIsAdaptive ? _AI_TUNING_NAV_ICON_PATH : _PID_TUNING_NAV_ICON_PATH);
-        if (label) label.innerText = _activeControllerIsAdaptive ? 'AI Tuning' : 'PID Tuning';
+        document.querySelectorAll('[data-nav="aiTuning"]').forEach(btn => {
+            const path = btn.querySelector('svg path');
+            const label = btn.querySelector('.ot-nav-label');
+            if (path) path.setAttribute('d', _activeControllerIsAdaptive ? _AI_TUNING_NAV_ICON_PATH : _PID_TUNING_NAV_ICON_PATH);
+            if (label) label.innerText = _activeControllerIsAdaptive ? 'AI Tuning' : 'PID Tuning';
+        });
     }
 
     // Look up which controller the given profile actually has saved, and
@@ -5399,6 +5740,215 @@ const ChargeModeState = Object.freeze({
     function aiApplyRefinedParams() {
         aiTuningApply();
     }
+
+    // =======================================================================
+    // Redesigned UI helpers (charge HUD, target input, KPIs, tools, settings)
+    // =======================================================================
+    const _OT_STATE_LABELS = {
+        [ChargeModeState.EXIT]:        ['Idle', 'idle'],
+        [ChargeModeState.WAIT]:        ['Waiting for scale', 'idle'],
+        [ChargeModeState.CHARGING]:    ['Charging', 'active'],
+        [ChargeModeState.STABILIZING]: ['Settling', 'settle'],
+        [ChargeModeState.REMOVE_CUP]:  ['Done · remove cup', 'done'],
+        [ChargeModeState.RETURN_CUP]:  ['Return cup', 'idle'],
+    };
+
+    function _otUpdateChargeHud(setPoint, current, state) {
+        const pill = document.getElementById('otStatePill');
+        const text = document.getElementById('otStateText');
+        const line = document.getElementById('otTargetLine');
+        const entry = _OT_STATE_LABELS[state] || ['-', 'idle'];
+        if (pill) pill.setAttribute('data-tone', entry[1]);
+        if (text) text.innerText = entry[0];
+        if (!line) return;
+
+        const sp = Number(setPoint);
+        const cur = Number(current);
+        if (state == ChargeModeState.EXIT || !(sp > 0)) {
+            const bar = document.getElementById('currentWeightProgressPencentage');
+            if (bar) bar.value = 0;
+            line.innerText = 'Set a target and press Start';
+            return;
+        }
+        if (!isFinite(cur)) {
+            line.innerText = `Target ${sp.toFixed(2)} gn`;
+            return;
+        }
+        const diff = sp - cur;
+        let tail;
+        if (state == ChargeModeState.CHARGING) {
+            tail = diff > 0 ? `${diff.toFixed(2)} to go` : `${(-diff).toFixed(2)} over`;
+        } else {
+            const err = cur - sp;
+            tail = `error ${err >= 0 ? '+' : '−'}${Math.abs(err).toFixed(2)}`;
+        }
+        line.innerHTML = `Target <span class="ot-num">${sp.toFixed(2)}</span> gn · <span class="text-base-content font-semibold ot-num">${tail}</span>`;
+    }
+
+    function _otSetLink(ok) {
+        const dot = document.getElementById('otLinkDot');
+        const txt = document.getElementById('otLinkText');
+        if (dot) dot.style.background = ok ? 'oklch(var(--su))' : 'oklch(var(--er))';
+        if (txt) txt.innerText = ok ? 'Trickler connected' : 'No connection';
+    }
+
+    // Target input: +/- buttons and recently used targets
+    function otNudgeTarget(dir) {
+        const input = document.getElementById('chargeWeightInput');
+        const cur = parseFloat(String(input.value).replace(',', '.'));
+        const base = isFinite(cur) ? cur : 0;
+        const next = Math.max(0, Math.round((base + dir * 0.1) * 1000) / 1000);
+        input.value = next.toFixed(2);
+    }
+
+    function _otLoadRecentTargets() {
+        try {
+            const v = JSON.parse(localStorage.getItem('ot_recent_targets') || '[]');
+            return Array.isArray(v) ? v : [];
+        } catch (e) { return []; }
+    }
+
+    function _otRememberTarget(value) {
+        const v = parseFloat(String(value).replace(',', '.'));
+        if (!(v > 0)) return;
+        const s = v.toFixed(2);
+        const list = [s, ..._otLoadRecentTargets().filter(x => x !== s)].slice(0, 4);
+        try { localStorage.setItem('ot_recent_targets', JSON.stringify(list)); } catch (e) {}
+        _otRenderRecentTargets();
+    }
+
+    function _otRenderRecentTargets() {
+        const box = document.getElementById('otRecentTargets');
+        if (!box) return;
+        const list = _otLoadRecentTargets();
+        box.querySelectorAll('button').forEach(b => b.remove());
+        list.forEach(v => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn btn-outline border-base-300 ot-chip ot-num';
+            b.innerText = v;
+            b.setAttribute('aria-label', `Use target ${v}`);
+            b.onclick = () => { document.getElementById('chargeWeightInput').value = v; };
+            box.appendChild(b);
+        });
+        box.style.display = list.length ? 'flex' : 'none';
+    }
+
+    // KPI tiles above the timeline (fed from the throw history)
+    function _otUpdateKpis(all, shown, isAccepted) {
+        const set = (id, txt, cls) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.innerText = txt;
+            if (cls !== undefined) {
+                el.classList.remove('text-success', 'text-error', 'text-warning');
+                if (cls) el.classList.add(cls);
+            }
+        };
+        const last = all.length ? all[all.length - 1] : null;
+        if (last) {
+            const cls = isAccepted(last.e) ? 'text-success' : (last.e > 0 ? 'text-error' : 'text-warning');
+            set('otKpiLast', `${last.e >= 0 ? '+' : ''}${last.e.toFixed(3)}`, cls);
+        } else {
+            set('otKpiLast', '-', '');
+        }
+
+        const errs = shown.map(r => r.e);
+        if (errs.length > 1) {
+            const mean = errs.reduce((a, b) => a + b, 0) / errs.length;
+            const sd = Math.sqrt(errs.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (errs.length - 1));
+            set('otKpiSd', sd.toFixed(3));
+        } else {
+            set('otKpiSd', '-');
+        }
+
+        const times = shown.map(r => r.s).filter(t => t > 0);
+        set('otKpiTime', times.length ? `${(times.reduce((a, b) => a + b, 0) / times.length).toFixed(1)} s` : '-');
+
+        const ok = all.filter(r => isAccepted(r.e)).length;
+        set('otKpiInTol', all.length ? `${ok} / ${all.length}` : '-');
+
+        const session = document.getElementById('otSessionLine');
+        if (session) {
+            session.innerText = _throwHistory.length
+                ? `${_throwHistory.length} throw${_throwHistory.length === 1 ? '' : 's'} logged in this browser`
+                : 'No throws in this browser yet';
+        }
+    }
+
+    // Tools sheet (scale zero, gate, purge)
+    function otOpenTools() {
+        const d = document.getElementById('otToolsDialog');
+        if (d) d.showModal();
+    }
+    function otCloseTools() {
+        const d = document.getElementById('otToolsDialog');
+        if (d && d.open) d.close();
+    }
+
+    // Settings: phone list view and search
+    function otShowSettingsMenu() {
+        document.getElementById('sectionSettings').classList.add('ot-settings-menu-open');
+        window.scrollTo(0, 0);
+    }
+
+    function otFilterSettingsMenu(query) {
+        const q = String(query || '').trim().toLowerCase();
+        const menu = document.getElementById('drawerSlide');
+        if (!menu) return;
+        menu.querySelectorAll('.ot-menu-group').forEach(group => {
+            let any = false;
+            group.querySelectorAll('li').forEach(li => {
+                const a = li.querySelector('a');
+                const target = a ? a.getAttribute('data-target') : '';
+                // Match the entry name and the labels on its page
+                let hay = li.innerText.toLowerCase();
+                const page = target && document.getElementById(target);
+                if (page) hay += ' ' + page.innerText.toLowerCase();
+                if (target === 'tuning') {
+                    ['settings-ai-tuning', 'settings-pid-autotune'].forEach(id => {
+                        const p = document.getElementById(id);
+                        if (p) hay += ' ' + p.innerText.toLowerCase();
+                    });
+                }
+                const show = !q || hay.includes(q);
+                li.style.display = show ? '' : 'none';
+                if (show) any = true;
+            });
+            group.style.display = any ? '' : 'none';
+            const title = group.previousElementSibling;
+            if (title && title.hasAttribute('data-group-title')) title.style.display = any ? '' : 'none';
+        });
+    }
+
+    // Settings: light up the Apply button once a form was edited
+    function _otClearDirty(root) {
+        if (!root) return;
+        root.querySelectorAll('form.ot-dirty').forEach(f => f.classList.remove('ot-dirty'));
+        root.querySelectorAll('.settings-apply-btn').forEach(b => {
+            if (b.dataset.otLabel) b.innerText = b.dataset.otLabel;
+        });
+    }
+
+    function _otWireDirtyTracking() {
+        document.querySelectorAll('.settings-apply-btn').forEach(btn => {
+            const form = btn.form;
+            if (!form || form.dataset.otDirtyWired) return;
+            form.dataset.otDirtyWired = '1';
+            btn.dataset.otLabel = btn.innerText;
+            const mark = (ev) => {
+                // Only real user edits, not values the page fills in
+                if (!ev.isTrusted) return;
+                form.classList.add('ot-dirty');
+                btn.innerText = 'Apply changes';
+            };
+            form.addEventListener('input', mark);
+            form.addEventListener('change', mark);
+        });
+    }
+
+    _otRenderRecentTargets();
+    _otWireDirtyTracking();
 
     // Start the long polling process when the page loads
     if (document.readyState != "loading") {
