@@ -163,6 +163,18 @@ static const uint32_t TIMELINE_REMOVE_CUP_TAIL_MS = 3000;
 // Fine nudges for an undercharge that is outside the tolerance but too small
 // for a regular salvage run.
 static const int UNDERCHARGE_SALVAGE_MAX_PASSES = 3;
+static const float RUNTIME_MODEL_SALVAGE_CAP_GN = 0.20f;
+// Top-ups allowed while waiting for cup removal, when the settled weight
+// sags out of tolerance after the charge was accepted.
+static const int POST_FINISH_TOPUP_MAX = 2;
+// Salvage nudge for a residual below its stop margin: motor on this long at
+// minimum speed, then off and watch this long for the kernel to land.
+static const uint32_t SALVAGE_NUDGE_PULSE_MS = 150;
+static const uint32_t SALVAGE_NUDGE_WATCH_MS = 900;
+// A rise must hold for this many consecutive readings (within this long after
+// the pulse) before the nudge counts it as a landed kernel.
+static const uint8_t SALVAGE_NUDGE_CONFIRM_READINGS = 3;
+static const uint32_t SALVAGE_NUDGE_CONFIRM_MS = 2500;
 static const float CHARGE_RESULT_TOLERANCE_GN = 0.0205f;
 static const uint32_t CHARGE_PROGRESS_ORANGE = 0xFF8000ul;
 
@@ -189,6 +201,68 @@ float charge_mode_get_manual_finish_remaining_gn(void) { return live_manual_fini
 int charge_mode_get_manual_finish_suggested_kernels(void) { return live_manual_finish_suggested_kernels; }
 float charge_mode_get_manual_finish_cut_kernel_gn(void) { return live_manual_finish_cut_kernel_gn; }
 static float live_trim_stop_margin_gn = 0.0f;
+
+// Post-trim rise: how much the scale still climbs after the trim glide stops
+// (coarse powder in flight plus the fine-assist tube, which stops with it).
+// A derived glide has no measured trim tail in the model, so the planner's
+// estimate under-reserves; observed rises of 1.0-2.0gn against a ~1.85gn trim
+// stop overcharged by 0.27gn. Kept per profile for this power cycle and used
+// as a floor under the trim stop margin.
+static const uint8_t POST_TRIM_RISE_WINDOW = 8;
+static float post_trim_rise_gn[POST_TRIM_RISE_WINDOW] = {0};
+static uint8_t post_trim_rise_count = 0;
+static uint8_t post_trim_rise_next = 0;
+static int post_trim_rise_profile_idx = -1;
+// Highest guard handed out this power cycle. A tight run of samples shrinks
+// the SD estimate, and an outlier ages out of the window; neither may lower
+// the margin again (2.10gn rise against a 1.93gn margin after four calm ones).
+static float post_trim_rise_guard_peak_gn = 0.0f;
+
+static void post_trim_rise_sync_profile(void) {
+    int idx = (int)profile_get_selected_idx();
+    if (idx != post_trim_rise_profile_idx) {
+        post_trim_rise_profile_idx = idx;
+        post_trim_rise_count = 0;
+        post_trim_rise_next = 0;
+        post_trim_rise_guard_peak_gn = 0.0f;
+    }
+}
+
+static void post_trim_rise_record(float rise_gn) {
+    post_trim_rise_sync_profile();
+    post_trim_rise_gn[post_trim_rise_next] = rise_gn;
+    post_trim_rise_next = (uint8_t)((post_trim_rise_next + 1) % POST_TRIM_RISE_WINDOW);
+    if (post_trim_rise_count < POST_TRIM_RISE_WINDOW) {
+        post_trim_rise_count++;
+    }
+}
+
+// Worst recent rise, or mean + 2 SD if that is larger, never below the
+// highest value returned this power cycle. 0 until two charges of this
+// profile have been observed.
+static float post_trim_rise_guard_gn(void) {
+    post_trim_rise_sync_profile();
+    if (post_trim_rise_count < 2) {
+        return 0.0f;
+    }
+    float sum = 0.0f;
+    float max_rise = 0.0f;
+    for (uint8_t i = 0; i < post_trim_rise_count; i++) {
+        sum += post_trim_rise_gn[i];
+        max_rise = fmaxf(max_rise, post_trim_rise_gn[i]);
+    }
+    const float mean = sum / (float)post_trim_rise_count;
+    float var = 0.0f;
+    for (uint8_t i = 0; i < post_trim_rise_count; i++) {
+        const float d = post_trim_rise_gn[i] - mean;
+        var += d * d;
+    }
+    const float sd = sqrtf(var / (float)(post_trim_rise_count - 1));
+    const float guard = fmaxf(max_rise, mean + 2.0f * sd);
+    post_trim_rise_guard_peak_gn = fmaxf(post_trim_rise_guard_peak_gn, guard);
+    return post_trim_rise_guard_peak_gn;
+}
+
 static float live_fine_window_gn = 0.0f;
 static float live_remaining_gn = 0.0f;
 static float live_stop_margin_gn = 0.0f;
@@ -832,7 +906,6 @@ static void format_elapsed_time(char *buffer, size_t len, TickType_t start_tick)
 static bool charge_mode_salvage_undercharge(float* measurement_io) {
     if (measurement_io == NULL ||
         last_charge_was_ai_tuning ||
-        last_charge_used_runtime_model ||
         !charge_mode_is_valid_scale_measurement(*measurement_io)) {
         return false;
     }
@@ -841,6 +914,13 @@ static bool charge_mode_salvage_undercharge(float* measurement_io) {
     const float stop_threshold = charge_mode_acceptance_tolerance();
     float under_weight = target_weight - *measurement_io;
     if (target_weight <= 0.0f || under_weight <= stop_threshold) {
+        return false;
+    }
+    // The runtime-model controller runs its own fine recovery. Salvage only
+    // closes the kernel-level residual it leaves when recovery stalls out or
+    // the settled weight sags after acceptance; anything bigger means the
+    // run went wrong and goes back to the operator.
+    if (last_charge_used_runtime_model && under_weight > RUNTIME_MODEL_SALVAGE_CAP_GN) {
         return false;
     }
     // Cap how large a shortfall this last-resort fine-only finisher will
@@ -921,6 +1001,7 @@ static bool charge_mode_salvage_undercharge(float* measurement_io) {
     float previous_weight = *measurement_io;
     float older_weight = *measurement_io;
     float best_under_weight = under_weight;
+    float nudge_reference_weight = NAN;
     TickType_t last_progress_tick = loop_start_tick;
 
     while ((xTaskGetTickCount() - loop_start_tick) < pdMS_TO_TICKS(salvage_budget_ms)) {
@@ -990,15 +1071,67 @@ static bool charge_mode_salvage_undercharge(float* measurement_io) {
 
         charge_mode_set_live_phase("salvage", under_weight, stop_margin);
         if (under_weight <= stop_margin) {
-            if (attempted) {
+            // Reached the margin while feeding: powder is in flight, stop.
+            if (attempted && !isfinite(nudge_reference_weight)) {
                 break;
             }
             // Still outside the tolerance, but closer than the stop margin.
             // The margin covers powder in flight after a stop; with the motor
             // idle nothing is in flight, so giving up here would leave e.g. a
             // -0.04 gn charge flagged UNDER without any attempt to finish it.
-            // Nudge once at minimum speed instead.
-            salvage_speed = salvage_min_speed;
+            //
+            // Nudge in short pulses and let each one land before deciding on
+            // the next. A single 160ms sample did not get a hung fine tube
+            // moving; running continuously until the scale moved overshot by
+            // 2-3 kernels because the scale reports them late.
+            if (!isfinite(nudge_reference_weight)) {
+                nudge_reference_weight = *measurement_io;
+            }
+            if (*measurement_io > nudge_reference_weight + 0.005f) {
+                break;
+            }
+            if (!attempted) {
+                salvage_start_tick = xTaskGetTickCount();
+            }
+            attempted = true;
+            live_salvage_cycles++;
+            charge_mode_command_motor(SELECT_FINE_TRICKLER_MOTOR, salvage_min_speed);
+            vTaskDelay(pdMS_TO_TICKS(SALVAGE_NUDGE_PULSE_MS));
+            charge_mode_command_motor(SELECT_FINE_TRICKLER_MOTOR, 0);
+
+            // A rise only counts once it holds for several readings. The scale
+            // steps in 0.02gn and a kernel caught on the tube tip can knock it
+            // up one step and let it fall back, which was accepted as a landed
+            // kernel and left the charge 0.04gn under.
+            TickType_t watch_start = xTaskGetTickCount();
+            uint8_t raised_readings = 0;
+            while (true) {
+                const uint32_t watch_limit_ms = raised_readings > 0
+                    ? SALVAGE_NUDGE_CONFIRM_MS
+                    : SALVAGE_NUDGE_WATCH_MS;
+                if ((xTaskGetTickCount() - watch_start) >= pdMS_TO_TICKS(watch_limit_ms)) {
+                    break;
+                }
+                float watched = *measurement_io;
+                if (!scale_block_wait_for_next_measurement(200, &watched) ||
+                    !charge_mode_is_valid_scale_measurement(watched)) {
+                    continue;
+                }
+                if (watched > nudge_reference_weight + 0.005f) {
+                    raised_readings++;
+                    if (raised_readings >= SALVAGE_NUDGE_CONFIRM_READINGS) {
+                        older_weight = previous_weight;
+                        previous_weight = *measurement_io;
+                        *measurement_io = watched;
+                        charge_mode_update_true_final_measurement(watched);
+                        break;
+                    }
+                }
+                else {
+                    raised_readings = 0;
+                }
+            }
+            continue;
         }
 
         if (!attempted) {
@@ -2503,6 +2636,27 @@ void charge_mode_wait_for_complete() {
                                              fmaxf(min_fine_reserve, bulk_handoff_margin - 0.25f));
                 }
             }
+            /*
+             * Observed post-trim rise floor, applied after the user clamp and
+             * the speed bias on purpose: it is physics (powder that lands after
+             * the trim stop), not a preference. Leave a small reserve so the
+             * fine phase still has something to finish with.
+             */
+            {
+                const float rise_guard = post_trim_rise_guard_gn();
+                if (rise_guard > 0.0f) {
+                    // Rises scatter by +/-0.35gn around their mean; 0.20gn
+                    // reserve let a 2.10gn clump through, so keep 0.50gn.
+                    const float post_trim_reserve = fmaxf(0.50f, target_tolerance * 8.0f);
+                    const float learned_trim_floor =
+                        fminf(rise_guard + post_trim_reserve, max_trim_stop_margin);
+                    if (learned_trim_floor > trim_stop_margin) {
+                        trim_stop_margin = learned_trim_floor;
+                        bulk_handoff_margin = fmaxf(bulk_handoff_margin,
+                                                    trim_stop_margin + 0.75f);
+                    }
+                }
+            }
             live_accuracy_speed_bias = charge_mode_config.eeprom_charge_mode_data.ai_accuracy_speed_bias;
             if (!have_trim_coarse &&
                 trim_speed > 0.0f &&
@@ -2892,9 +3046,19 @@ void charge_mode_wait_for_complete() {
                         mark_coarse_stop(stop_weight, true);
                         charge_mode_command_motor(SELECT_FINE_TRICKLER_MOTOR, 0);
                         current_weight = wait_for_settled_measurement(450, stop_weight);
-                        update_coarse_tail_telemetry(stop_weight, current_weight);
+                        // Watch the tail drain fully, as after bulk. A 450ms
+                        // settle let the fine phase plan on a weight that was
+                        // still climbing by 0.4-0.5gn.
+                        current_weight = settle_complete_coarse_tail(stop_weight, current_weight);
                         if (charge_mode_config.charge_mode_state == CHARGE_MODE_EXIT) {
                             return;
+                        }
+                        if (is_plausible_coarse_stop_weight(stop_weight) &&
+                            charge_mode_is_valid_scale_measurement(current_weight)) {
+                            const float rise = current_weight - stop_weight;
+                            if (rise >= 0.0f && rise <= 6.0f) {
+                                post_trim_rise_record(rise);
+                            }
                         }
                         previous_weight = current_weight;
                         older_weight = current_weight;
@@ -3859,6 +4023,7 @@ void charge_mode_wait_for_cup_removal() {
 
     // Stop condition: 5 stable measurements in 300ms apart (1.5 seconds minimum)
     int underload_count = 0;
+    int post_finish_topups = 0;
     while (true) {
         TickType_t last_sample_tick = xTaskGetTickCount();
 
@@ -3902,6 +4067,31 @@ void charge_mode_wait_for_cup_removal() {
             if (truth_buffer.getCounter() >= FINAL_WEIGHT_SETTLE_SAMPLE_COUNT &&
                 truth_buffer.getSd() < truth_sd_limit) {
                 charge_mode_update_true_final_measurement(truth_buffer.getMean());
+
+                // The settled weight can sag a scale step after the charge was
+                // accepted (or the accepted reading was a one-step flicker).
+                // While the cup is still on and steady, top up the missing
+                // kernel or two instead of leaving it flagged UNDER.
+                const float settled_mean = truth_buffer.getMean();
+                const float sag_under =
+                    charge_mode_config.target_charge_weight - settled_mean;
+                if (!suppress_charge_result &&
+                    !precharge_loaded_on_gate &&
+                    post_finish_topups < POST_FINISH_TOPUP_MAX &&
+                    sag_under > result_tolerance &&
+                    sag_under <= RUNTIME_MODEL_SALVAGE_CAP_GN) {
+                    post_finish_topups++;
+                    float topped_weight = settled_mean;
+                    charge_mode_salvage_undercharge(&topped_weight);
+                    if (charge_mode_config.charge_mode_state == CHARGE_MODE_EXIT) {
+                        finish_timeline();
+                        return;
+                    }
+                    snprintf(title_string, sizeof(title_string), "Remove Cup");
+                    truth_buffer.reset();
+                    data_buffer.reset();
+                    continue;
+                }
             }
             float dynamic_result = current_weight;
             dynamic_result = last_final_weight_valid ? last_final_weight_gn : current_weight;
