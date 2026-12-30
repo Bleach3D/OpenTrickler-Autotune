@@ -167,6 +167,8 @@ static const float RUNTIME_MODEL_SALVAGE_CAP_GN = 0.20f;
 // Top-ups allowed while waiting for cup removal, when the settled weight
 // sags out of tolerance after the charge was accepted.
 static const int POST_FINISH_TOPUP_MAX = 2;
+static const float TRIM_STOP_MARGIN_FLOOR_GN = 2.0f;
+static const float TRIM_ENTRY_MIN_GAP_GN = 0.50f;
 // Salvage nudge for a residual below its stop margin: motor on this long at
 // minimum speed, then off and watch this long for the kernel to land.
 static const uint32_t SALVAGE_NUDGE_PULSE_MS = 150;
@@ -2656,6 +2658,18 @@ void charge_mode_wait_for_complete() {
                                                     trim_stop_margin + 0.75f);
                     }
                 }
+                // Any coarse start/stop leaves 1.0-2.1gn landing afterwards,
+                // however short the run, and that does not shrink with the
+                // target. The target-scaled heuristic gave 1.26gn at 30gn and
+                // a brief glide there overcharged by 0.26-0.90gn. Without
+                // learned rises (and charges that rarely glide never learn
+                // any) keep at least this much.
+                const float min_trim_floor = fminf(TRIM_STOP_MARGIN_FLOOR_GN, max_trim_stop_margin);
+                if (trim_stop_margin < min_trim_floor) {
+                    trim_stop_margin = min_trim_floor;
+                    bulk_handoff_margin = fmaxf(bulk_handoff_margin,
+                                                trim_stop_margin + 0.75f);
+                }
             }
             live_accuracy_speed_bias = charge_mode_config.eeprom_charge_mode_data.ai_accuracy_speed_bias;
             if (!have_trim_coarse &&
@@ -2786,8 +2800,11 @@ void charge_mode_wait_for_complete() {
                 // If bulk stopped safely above the coarse glide stop margin, use glide.
                 // The previous gate also required roughly four seconds of fine-only work,
                 // which skipped glide exactly in the 6-8gn gap where glide is most useful.
+                // Restarting coarse for a few tenths dumps a full coarse tail;
+                // below this gap the fine motor finishes faster and safely.
                 float trim_entry_margin = trim_stop_margin +
-                                          fmaxf(target_tolerance * 2.0f, 0.06f);
+                                          fmaxf(TRIM_ENTRY_MIN_GAP_GN,
+                                                fmaxf(target_tolerance * 2.0f, 0.06f));
                 return remaining_weight > trim_entry_margin;
             };
 
