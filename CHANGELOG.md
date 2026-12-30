@@ -11,7 +11,26 @@ compares the version strings literally.
 
 ## [Unreleased]
 
+## [v1.3.1] — 2026-12-30
+
 ### Fixed
+
+- **Adaptive charges overcharged after the trim glide.** Powder still landing
+  after the coarse trickler stops (1.0–2.1 gn, however short the run) could
+  exceed the trim stop margin and overcharge by 0.26–0.90 gn. The controller
+  now watches the full coarse drain after the trim stop, learns how much
+  lands per profile (kept until power-off, not saved), and keeps at least
+  that plus a 0.5 gn reserve before the target, never less than 2.0 gn. When
+  bulk leaves less than that plus 0.5 gn to go, it skips the coarse glide and
+  lets the fine trickler finish.
+- **Adaptive charges were left up to 0.04 gn under target.** The undercharge
+  finish now also runs for Adaptive charges (gaps up to 0.20 gn). It feeds
+  short fine-motor pulses at minimum speed and only counts a rise once three
+  readings in a row confirm it, so a kernel flickering on the tube tip is not
+  taken as delivered.
+- **A charge could sag out of tolerance after "Remove Cup".** If the settled
+  weight drops below tolerance while the cup is still on the scale, the
+  trickler tops it up again (at most twice per charge).
 
 - **AI Tuning and the Adaptive controller ignored the profile's max flow
   speed.** Characterization swept up to the motor's maximum speed (capped at
